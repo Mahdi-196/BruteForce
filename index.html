@@ -19,7 +19,7 @@
 </head>
 <body>
     <div class="container">
-        <h1>Password Brute Force </h1>
+        <h1>Password Brute Force</h1>
         <form id="passwordForm">
             <div class="form-group">
                 <label for="username">Username:</label>
@@ -42,7 +42,45 @@
             }
         });
         
-        document.getElementById('passwordForm').onsubmit = async function(e) {
+        // Brute force function (client-side)
+        function crack(target) {
+            const common = ["password", "admin", "test", "abc", "user", "root", "guest", "demo", "qwerty", "letmein", "login", "welcome"];
+            let attempts = 0;
+            
+            // Try common passwords first
+            for (let pwd of common) {
+                attempts++;
+                if (pwd === target) return {"success": true, "password": pwd, "attempts": attempts};
+            }
+            
+            // Brute force with letters only
+            const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            for (let length = 1; length <= 4; length++) {
+                for (let combo of generateCombinations(chars, length)) {
+                    attempts++;
+                    if (combo === target) return {"success": true, "password": target, "attempts": attempts};
+                }
+            }
+            
+            return {"success": false, "attempts": attempts};
+        }
+        
+        function generateCombinations(chars, length) {
+            const combinations = [];
+            function generate(current) {
+                if (current.length === length) {
+                    combinations.push(current);
+                    return;
+                }
+                for (let char of chars) {
+                    generate(current + char);
+                }
+            }
+            generate('');
+            return combinations;
+        }
+        
+        document.getElementById('passwordForm').onsubmit = function(e) {
             e.preventDefault();
             
             const username = document.getElementById('username').value;
@@ -57,30 +95,21 @@
             resultDiv.style.display = 'block';
             resultDiv.innerHTML = 'Attempting brute force attack...';
             
-            try {
-                const response = await fetch('/bruteforce', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({username, password})
-                });
+            // Simulate processing time and run brute force
+            setTimeout(() => {
+                const result = crack(password);
                 
-                const data = await response.json();
-                
-                if (data.success) {
-                    resultDiv.innerHTML = `<h3>Password Cracked!</h3><p>Password: ${data.cracked_password}</p><p>Attempts: ${data.attempts}</p>`;
+                if (result.success) {
+                    resultDiv.innerHTML = `<h3>Password Cracked!</h3><p>Password: ${result.password}</p><p>Attempts: ${result.attempts}</p>`;
                 } else {
-                    resultDiv.innerHTML = `<h3>Error</h3><p>${data.error}</p>`;
+                    resultDiv.innerHTML = `<h3>Error</h3><p>Failed after ${result.attempts} attempts</p>`;
                 }
-                resultDiv.style.display = 'block';
-            } catch (error) {
-                resultDiv.innerHTML = `<h3>Connection Error</h3><p>${error.message}</p>`;
-                resultDiv.style.display = 'block';
-            } finally {
+                
                 // Reset button
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'Start Brute Force';
                 submitBtn.classList.remove('loading');
-            }
+            }, 500); // Small delay for demo effect
         };
     </script>
 </body>
