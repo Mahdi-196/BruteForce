@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Password Brute Force</title>
+    <style>
+        body { font-family: Arial; margin: 0; padding: 50px; }
+        .container { max-width: 400px; margin: 0 auto; }
+        h1 { text-align: center; }
+        input { width: 100%; padding: 10px; margin: 5px 0; border: 1px solid black; }
+        button { width: 100%; padding: 15px; margin: 10px 0; border: 1px solid black; font-size: 18px; background: white; cursor: pointer; }
+        button:hover { background: black; color: white; }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+        .loading { animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+        .result { margin-top: 20px; padding: 10px; border: 1px solid black; display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Password Brute Force </h1>
+        <form id="passwordForm">
+            <div class="form-group">
+                <label for="username">Username:</label>
+                <input type="text" id="username" name="username" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Target Password (max 5 chars, letters only):</label>
+                <input type="password" id="password" name="password" autocomplete="current-password" maxlength="5" pattern="[a-zA-Z]*" title="Only letters allowed" required>
+            </div>
+            <button type="submit" id="submitBtn">Start Brute Force</button>
+        </form>
+        <div id="result" class="result"></div>
+    </div>
+
+    <script>
+        // Prevent typing numbers in password field
+        document.getElementById('password').addEventListener('keypress', function(e) {
+            if (!/[a-zA-Z]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'Tab') {
+                e.preventDefault();
+            }
+        });
+        
+        document.getElementById('passwordForm').onsubmit = async function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const resultDiv = document.getElementById('result');
+            const submitBtn = document.getElementById('submitBtn');
+            
+            // Show loading state
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Cracking...';
+            submitBtn.classList.add('loading');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = 'Attempting brute force attack...';
+            
+            try {
+                const response = await fetch('/bruteforce', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({username, password})
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.innerHTML = `<h3>Password Cracked!</h3><p>Password: ${data.cracked_password}</p><p>Attempts: ${data.attempts}</p>`;
+                } else {
+                    resultDiv.innerHTML = `<h3>Error</h3><p>${data.error}</p>`;
+                }
+                resultDiv.style.display = 'block';
+            } catch (error) {
+                resultDiv.innerHTML = `<h3>Connection Error</h3><p>${error.message}</p>`;
+                resultDiv.style.display = 'block';
+            } finally {
+                // Reset button
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Start Brute Force';
+                submitBtn.classList.remove('loading');
+            }
+        };
+    </script>
+</body>
+</html>
